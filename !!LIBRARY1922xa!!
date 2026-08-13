@@ -3693,6 +3693,8 @@ function UILibrary.Window:ChangeCategory(new)
 
     if Object and self.currentSelection ~= Object then
         if self.currentSelection then
+            local outgoingName = self.currentSelection.Name
+
             TweenService:Create(
                 self.currentSelection.Content.Image,
                 TI,
@@ -3718,13 +3720,30 @@ function UILibrary.Window:ChangeCategory(new)
             ):Play()
 
             TweenService:Create(
-                self.MainUI.MainUI.Sidebar.Sidebar2[self.currentSelection.Name],
+                self.MainUI.MainUI.Sidebar.Sidebar2[outgoingName],
                 TI,
                 {
                     Position = UDim2.fromScale(1, 0)
                 }
             ):Play()
+
+            -- Explicitly hide the outgoing category once it's off-screen so it can never
+            -- overlap/show through the newly selected one (position alone isn't enough
+            -- if this frame's bounds ever change).
+            task.delay(TI.Time, function()
+                if self.currentSelection ~= Object then
+                    return -- selection changed again before this fired; leave it alone
+                end
+
+                local holder = self.MainUI.MainUI.Sidebar.Sidebar2:FindFirstChild(outgoingName)
+                if holder then
+                    holder.Visible = false
+                end
+            end)
         end
+
+        -- Show the incoming category before it tweens in.
+        self.MainUI.MainUI.Sidebar.Sidebar2[Object.Name].Visible = true
 
         TweenService:Create(
             Object.Content.Image,
@@ -3886,7 +3905,7 @@ function UILibrary.Window:Category(name, icon)
 
     local contentHolder = objectGenerator.new("CategoryContent")
     contentHolder.Name = name
-    contentHolder.Visible = true
+    contentHolder.Visible = (self.currentSelection == nil) -- only the first category defaults to visible; others wait to be selected
     contentHolder.Parent = self.MainUI.MainUI.Sidebar.Sidebar2
 
     local Hover =
@@ -3926,6 +3945,27 @@ function UILibrary.Window:Category(name, icon)
         },
         UILibrary.Category
     )
+end
+
+-- Convenience: build a Category and all of its Buttons (tabs) in one call
+-- instead of a Category() call followed by a separate Button() call per tab.
+--
+--   local Combat, tabs = Window:QuickCategory("Combat", icon, {
+--       { "Auto Parry", icon2 },
+--   })
+--   local AutoParryTab = tabs["Auto Parry"]
+--
+-- Returns the Category itself plus a {tabName = Button} lookup table.
+function UILibrary.Window:QuickCategory(name, icon, tabDefs)
+    local category = self:Category(name, icon)
+    local buttons = {}
+
+    for _, tabDef in ipairs(tabDefs or {}) do
+        local tabName, tabIcon = tabDef[1], tabDef[2]
+        buttons[tabName] = category:Button(tabName, tabIcon)
+    end
+
+    return category, buttons
 end
 
 function UILibrary.Category:Button(name, icon)
