@@ -3693,8 +3693,6 @@ function UILibrary.Window:ChangeCategory(new)
 
     if Object and self.currentSelection ~= Object then
         if self.currentSelection then
-            local outgoingName = self.currentSelection.Name
-
             TweenService:Create(
                 self.currentSelection.Content.Image,
                 TI,
@@ -3720,30 +3718,13 @@ function UILibrary.Window:ChangeCategory(new)
             ):Play()
 
             TweenService:Create(
-                self.MainUI.MainUI.Sidebar.Sidebar2[outgoingName],
+                self.MainUI.MainUI.Sidebar.Sidebar2[self.currentSelection.Name],
                 TI,
                 {
                     Position = UDim2.fromScale(1, 0)
                 }
             ):Play()
-
-            -- Explicitly hide the outgoing category once it's off-screen so it can never
-            -- overlap/show through the newly selected one (position alone isn't enough
-            -- if this frame's bounds ever change).
-            task.delay(TI.Time, function()
-                if self.currentSelection ~= Object then
-                    return -- selection changed again before this fired; leave it alone
-                end
-
-                local holder = self.MainUI.MainUI.Sidebar.Sidebar2:FindFirstChild(outgoingName)
-                if holder then
-                    holder.Visible = false
-                end
-            end)
         end
-
-        -- Show the incoming category before it tweens in.
-        self.MainUI.MainUI.Sidebar.Sidebar2[Object.Name].Visible = true
 
         TweenService:Create(
             Object.Content.Image,
@@ -3905,7 +3886,7 @@ function UILibrary.Window:Category(name, icon)
 
     local contentHolder = objectGenerator.new("CategoryContent")
     contentHolder.Name = name
-    contentHolder.Visible = (self.currentSelection == nil) -- only the first category defaults to visible; others wait to be selected
+    contentHolder.Visible = true
     contentHolder.Parent = self.MainUI.MainUI.Sidebar.Sidebar2
 
     local Hover =
